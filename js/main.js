@@ -86,7 +86,7 @@ function update(dt) {
 
   if (shouldStream) {
     stream.targetX = clamp(input.x, bowl.leftWallX + 5, bowl.rightWallX - 5);
-    stream.targetY = clamp(input.y, bowl.rimY + 15,     bowl.waterY    - 15);
+    stream.targetY = clamp(input.y, bowl.rimY + 15,     bowl.innerBottom - 15);
     stream.recompute();
     bladder.drain(dt);
     if (!streamWasActive) audio.startStream();
@@ -101,7 +101,7 @@ function update(dt) {
   applySaturation(dt, papers);
 
   const fallingBefore = papers.filter(p => p.state === 'falling').length;
-  checkThresholds(papers);
+  checkThresholds(papers, bowl);
   if (papers.filter(p => p.state === 'falling').length > fallingBefore) audio.playSplash();
 
   stepFalling(dt, papers, bowl);

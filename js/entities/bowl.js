@@ -1,39 +1,47 @@
-import {
-  CANVAS_W, CANVAS_H,
-  BOWL_RIM_Y_RATIO, BOWL_WATER_Y_RATIO,
-  BOWL_LEFT_X_RATIO, BOWL_RIGHT_X_RATIO,
-  BOWL_CURVE_PX,
-} from '../config.js';
+import { CANVAS_W, CANVAS_H } from '../config.js';
 
-// Returns the bowl geometry object used by physics, rendering, and level loading.
-// Call once at startup (and on resize if you ever support that).
 export function createBowlGeometry(w = CANVAS_W, h = CANVAS_H) {
-  const rimY       = h * BOWL_RIM_Y_RATIO;
-  const waterY     = h * BOWL_WATER_Y_RATIO;
-  const leftWallX  = w * BOWL_LEFT_X_RATIO;
-  const rightWallX = w * BOWL_RIGHT_X_RATIO;
-  const bowlHeight = waterY - rimY;
+  const cx = w * 0.500;
+  const cy = h * 0.486;
 
-  // The inner walls curve slightly inward toward mid-bowl then back out.
-  // sin(t*PI) peaks at t=0.5 (mid-bowl) creating a natural porcelain curve.
+  // Outer porcelain body (rendering only)
+  const outerRx = w * 0.450;
+  const outerRy = h * 0.408;
+
+  // Inner water / playable area
+  const waterRx = w * 0.338;
+  const waterRy = h * 0.307;
+
+  // Drain hole (rendering only)
+  const drainRx = w * 0.040;
+  const drainRy = h * 0.031;
+
+  // Rectangular bounds kept for physics / levelLoader compat
+  const rimY       = cy - waterRy;   // top of bowl interior
+  const waterY     = cy;             // centre — settle target for falling papers
+  const innerBottom = cy + waterRy;  // bottom of bowl interior
+  const leftWallX  = cx - waterRx;
+  const rightWallX = cx + waterRx;
+  const bowlHeight = waterRy;        // wallPosition 0→rimY, 1→waterY(centre)
+
   function innerWidthAtY(y) {
-    const t = Math.max(0, Math.min(1, (y - rimY) / bowlHeight));
-    const curve = BOWL_CURVE_PX * Math.sin(t * Math.PI);
-    return {
-      left:  leftWallX  + curve,
-      right: rightWallX - curve,
-    };
+    const dy    = y - cy;
+    const ratio = dy / waterRy;
+    if (Math.abs(ratio) >= 1) return { left: cx, right: cx };
+    const xExtent = waterRx * Math.sqrt(1 - ratio * ratio);
+    return { left: cx - xExtent, right: cx + xExtent };
   }
 
   return {
-    rimY,
-    waterY,
-    leftWallX,
-    rightWallX,
+    cx, cy,
+    outerRx, outerRy,
+    waterRx, waterRy,
+    drainRx, drainRy,
+    rimY, waterY, innerBottom,
+    leftWallX, rightWallX,
     bowlHeight,
     innerWidthAtY,
-    // Stream always originates from the top-center of the bowl rim
-    streamSourceX: w * 0.5,
-    streamSourceY: rimY - 8,
+    streamSourceX: cx,
+    streamSourceY: rimY - 10,
   };
 }
